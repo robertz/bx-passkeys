@@ -1,6 +1,6 @@
 # Changelog
 
-**Unreleased**
+**0.4.0**
 - Registration refuses an RSA key under 2048 bits, or with an even exponent or one below 3
   (from cbpasskeys 0.3.0). RSA passkeys already on file keep signing in.
 - When the sign-in options named no user, `verify()` refuses an answer without a `userHandle`
