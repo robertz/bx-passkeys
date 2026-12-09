@@ -14,14 +14,14 @@ class {
 	property name="algorithm" type="numeric";
 	property name="userHandle" type="string";
 
-	function init( string origin = "http://localhost:5173", string rpId = "localhost", numeric algorithm = -7 ) {
+	function init( string origin = "http://localhost:5173", string rpId = "localhost", numeric algorithm = -7, numeric rsaBits = 2048 ) {
 		variables.algorithm = arguments.algorithm
 		var generator = ""
 		if ( arguments.algorithm == -8 ) {
 			generator = createObject( "java", "java.security.KeyPairGenerator" ).getInstance( "Ed25519" )
 		} else if ( arguments.algorithm == -257 ) {
 			generator = createObject( "java", "java.security.KeyPairGenerator" ).getInstance( "RSA" )
-			generator.initialize( 2048 )
+			generator.initialize( javacast( "int", arguments.rsaBits ) )
 		} else {
 			generator = createObject( "java", "java.security.KeyPairGenerator" ).getInstance( "EC" )
 			generator.initialize( createObject( "java", "java.security.spec.ECGenParameterSpec" ).init( "secp256r1" ) )
@@ -37,6 +37,7 @@ class {
 		variables.flags = 69
 		variables.crossOrigin = false
 		variables.topOrigin = ""
+		variables.coseChanges = {}
 		return this
 	}
 
@@ -121,8 +122,18 @@ class {
 		return this
 	}
 
+	/** Fields that replace the COSE key's own in registration answers, keys as numeric strings. */
+	function setCoseChanges( required struct changes ) {
+		variables.coseChanges = arguments.changes
+		return this
+	}
+
 	/** The public key as a COSE_Key map, keys as numeric strings. */
 	struct function coseKey() {
+		return realCoseKey().append( variables.coseChanges )
+	}
+
+	private struct function realCoseKey() {
 		var key = variables.keys.getPublic()
 		if ( variables.algorithm == -8 ) {
 			var spki = key.getEncoded()

@@ -165,8 +165,8 @@ On **sign-in** it verifies the same client data, rpId and flag checks, plus the 
 The module itself checks:
 
 - The challenge is the one in the session, for this purpose (registration or sign-in), still in date, and for the same user. Taking it is locked per session, so one challenge can't be used twice at once.
-- On registration, the credential id is the one in `authenticatorData` and at most 1023 bytes; it's stored in canonical base64url, whatever padding the browser sent. When the browser also sends an SPKI key, it must be the same key. The user is still under `maxPerUser`, and the passkey isn't already registered to another user.
-- On sign-in, the credential is on file, belongs to the expected user (if one was given), matches `userHandle` (if the browser sent one), and its algorithm is still accepted.
+- On registration, the credential id is the one in `authenticatorData` and at most 1023 bytes; it's stored in canonical base64url, whatever padding the browser sent. An RSA key is at least 2048 bits, with an odd exponent of 3 or more. When the browser also sends an SPKI key, it must be the same key. The user is still under `maxPerUser`, and the passkey isn't already registered to another user.
+- On sign-in, the credential is on file, belongs to the expected user (if one was given), matches `userHandle` (if the browser sent one), and its algorithm is still accepted. When the options named no user, the answer must carry a `userHandle`.
 - The store saves the new counter only while it's still ahead (or both are 0), so two sign-ins racing with one counter can't both succeed. A counter that stays put, goes backwards or drops to 0 suggests a cloned key.
 
 Every refusal throws `Passkeys.Invalid` with a message you can show the user. A bad setting throws `Passkeys.Configuration`. Any other error (a database outage, say) is rethrown as it is.

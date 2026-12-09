@@ -1,5 +1,12 @@
 # Changelog
 
+**Unreleased**
+- Registration refuses an RSA key under 2048 bits, or with an even exponent or one below 3
+  (from cbpasskeys 0.3.0). RSA passkeys already on file keep signing in.
+- When the sign-in options named no user, `verify()` refuses an answer without a `userHandle`
+  (WebAuthn 7.2, step 6; from cbpasskeys 0.3.0). Usernameless sign-in only offers discoverable
+  passkeys, which always send one, and sign-ins for a named user still don't need it.
+
 **0.3.1**
 - A sign-in without `userHandle` (a non-discoverable passkey) failed with
   "The requested key [userHandle] was not located" in apps that load
