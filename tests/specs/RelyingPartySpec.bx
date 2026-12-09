@@ -203,6 +203,16 @@ class extends="testbox.system.BaseSpec" {
 				expect( () => enrol( rp, ed ) ).toThrow( "Passkeys.Invalid", "kind of key" )
 			} )
 
+			it( "refuses an RSA key under 2048 bits, or with an even or unit exponent", () => {
+				var rp = party()
+				expect( () => enrol( rp, new FakeAuthenticator( algorithm = -257, rsaBits = 1024 ) ) ).toThrow( "Passkeys.Invalid", "RSA key is too short" )
+				expect( () => enrol( rp, new FakeAuthenticator( algorithm = -257, rsaBits = 2040 ) ) ).toThrow( "Passkeys.Invalid", "RSA key is too short" )
+				var even = new FakeAuthenticator( algorithm = -257 ).setCoseChanges( { "-2": binaryDecode( "010000", "hex" ) } )
+				expect( () => enrol( rp, even, { id: "1", name: "alice" }, { publicKey: javacast( "null", "" ) } ) ).toThrow( "Passkeys.Invalid", "RSA key is malformed" )
+				var unit = new FakeAuthenticator( algorithm = -257 ).setCoseChanges( { "-2": binaryDecode( "01", "hex" ) } )
+				expect( () => enrol( rp, unit, { id: "1", name: "alice" }, { publicKey: javacast( "null", "" ) } ) ).toThrow( "Passkeys.Invalid", "RSA key is malformed" )
+			} )
+
 			it( "refuses an SPKI key that isn't the one in authenticatorData", () => {
 				var rp = party()
 				var key = new FakeAuthenticator()
@@ -392,6 +402,12 @@ class extends="testbox.system.BaseSpec" {
 				var answer = key.get( rp.signInOptions( sessionData, "1" ) )
 				answer.delete( "userHandle" )
 				expect( rp.verify( sessionData, answer ).userId ).toBe( "1" )
+			} )
+
+			it( "refuses a sign-in without a userHandle when the options named no user", () => {
+				var answer = key.get( rp.signInOptions( sessionData ) )
+				answer.delete( "userHandle" )
+				refused( rp, sessionData, answer, "whose it is" )
 			} )
 
 			it( "refuses a userHandle that isn't the passkey's user", () => {

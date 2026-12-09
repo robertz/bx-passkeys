@@ -177,6 +177,9 @@ class {
 		if ( !variables.settings.algorithms.contains( algorithm ) ) {
 			invalid( "That passkey uses a kind of key this site doesn't take" )
 		}
+		if ( algorithm == -257 ) {
+			checkRsaKey( coseKey )
+		}
 		var spki = coseKey.getPublicKey().getEncoded()
 		if ( len( arguments.answer.publicKey ?: "" ) ) {
 			if ( toString( arguments.answer.publicKeyAlgorithm ?: "" ) != toString( algorithm ) || !sameBytes( decodeField( arguments.answer, "publicKey" ), spki ) ) {
@@ -245,6 +248,10 @@ class {
 			invalid( "That passkey belongs to another account" )
 		}
 		var hasHandle = len( arguments.answer.userHandle ?: "" ) > 0
+		// WebAuthn 7.2 step 6: when the options named no user, the authenticator must say whose passkey it is
+		if ( !len( held.userId ) && !hasHandle ) {
+			invalid( "That passkey didn't say whose it is. Try again." )
+		}
 		if ( hasHandle ) {
 			var handle = createObject( "java", "java.lang.String" ).init( decodeField( arguments.answer, "userHandle" ), "UTF-8" )
 			if ( compare( handle, userId ) != 0 ) {
@@ -343,6 +350,18 @@ class {
 			depth++
 		}
 		return ""
+	}
+
+	/** Refuses an RSA key under 2048 bits (the FIDO and NIST floor), or whose exponent is even or 1. */
+	private void function checkRsaKey( required coseKey ) {
+		var modulus = createObject( "java", "java.math.BigInteger" ).init( javacast( "int", 1 ), arguments.coseKey.getN() )
+		var exponent = createObject( "java", "java.math.BigInteger" ).init( javacast( "int", 1 ), arguments.coseKey.getE() )
+		if ( modulus.bitLength() < 2048 ) {
+			invalid( "That passkey's RSA key is too short" )
+		}
+		if ( !exponent.testBit( javacast( "int", 0 ) ) || exponent.bitLength() < 2 ) {
+			invalid( "That passkey's RSA key is malformed" )
+		}
 	}
 
 	private function serverProperty( required string challenge ) {
