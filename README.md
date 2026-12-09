@@ -206,6 +206,8 @@ bash scripts/test.sh        # sets up the test homes on first run, then runs the
 
 The specs run in two BoxLang homes of their own: `.tmp/bxhome` (this checkout and bx-derby) and `.tmp/bxhome-compat` (the same plus bx-compat-cfml, which changes how nulls behave). A bx-passkeys installed in `~/.boxlang/modules` can't stand in for the code under test. The table-store spec uses an in-memory Derby database.
 
+GitHub Actions runs the same script on BoxLang 1.19.0 (the minimum) and the latest release for every push to `main` and every pull request (`.github/workflows/ci.yml`).
+
 ## License
 
 MIT
